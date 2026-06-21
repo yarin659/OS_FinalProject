@@ -7,6 +7,11 @@
 #define MAX_VERTICES 15
 
 /**
+ * Maximum number of travelers in the graph.
+ */
+#define MAX_TRAVELERS 100
+
+/**
  *
  */
 #define NODE_DRAW_RADIUS 25.f

@@ -90,7 +90,7 @@ int traveler_main(const struct traveler_t *traveler, int write_fd) {
         // arrive at the outside of the node and wait until the node is empty
         msg.type = MSG_WAITING;
         _wr = write(write_fd, &msg, sizeof(msg)); (void)_wr;
-        vertex_lock_acquire(vl, node);
+        vertex_lock_acquire(vl, node, traveler->traveler_index, traveler->burst_time);
 
         // once the node is empty we enter and wait 1 second then free the lock
         msg.type = MSG_ARRIVED;

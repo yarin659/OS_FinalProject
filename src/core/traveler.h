@@ -27,6 +27,7 @@ struct traveler_t {
     int dijkstra_src;
     int dijkstra_dest;
     struct dijkstra_result_t *dijkstra_result;
+    int burst_time;
 
     struct graph_t *graph;
     struct vertex_locks_t *vertex_locks;

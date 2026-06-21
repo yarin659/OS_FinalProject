@@ -153,7 +153,8 @@ BOOL load_graph_from_string(const char *graph_string, struct graph_t *out_graph)
 
         struct traveler_t traveler_descriptor = {0};
         traveler_descriptor.graph = out_graph;
-        if (sscanf(line, "%d %d", &traveler_descriptor.dijkstra_src, &traveler_descriptor.dijkstra_dest) != 2) {
+        traveler_descriptor.burst_time = 1000;
+        if (sscanf(line, "%d %d %d", &traveler_descriptor.dijkstra_src, &traveler_descriptor.dijkstra_dest, &traveler_descriptor.burst_time) < 2) {
             printf("load_graph_from_string: invalid traveler info line\n");
             free_graph(out_graph);
             free(input_buffer);

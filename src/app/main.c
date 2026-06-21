@@ -5,12 +5,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <string.h>
 
 #include "anim.h"
 #include "raylib.h"
 #include "core/common.h"
 #include "core/graph.h"
 #include "core/vertex_lock.h"
+#include "core/scheduler.h"
 #include "render/draw.h"
 #include "core/traveler.h"
 
@@ -24,14 +26,22 @@ static void display_diagnostic(const char* msg, const int screen_width, const in
 }
 
 int main(const int argc, char *argv[]) {
-    UNREFERENCED_PARAMETER(argc);
-    UNREFERENCED_PARAMETER(argv);
+    const char* graph_file_path = "data/sample_graph.dat";
+    enum scheduler_type scheduler = SCHEDULER_FCFS;
 
-    const char* graph_file_path;
-    if (argc > 1) {
-        graph_file_path = argv[1];
-    } else {
-        graph_file_path = "data/sample_graph.dat";
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-schd") == 0 && i + 1 < argc) {
+            const char* sched_name = argv[++i];
+            if (strcmp(sched_name, "fcfs") == 0) {
+                scheduler = SCHEDULER_FCFS;
+            } else if (strcmp(sched_name, "sjf") == 0) {
+                scheduler = SCHEDULER_SJF;
+            } else {
+                printf("Unknown scheduler: %s. Using FCFS.\n", sched_name);
+            }
+        } else {
+            graph_file_path = argv[i];
+        }
     }
 
     struct graph_t graph = {};
@@ -54,7 +64,12 @@ int main(const int argc, char *argv[]) {
     const int screen_width  = 900;
     const int screen_height = 550;
     SetConfigFlags(FLAG_WINDOW_HIGHDPI);
-    InitWindow(screen_width, screen_height, "OS Final Project - Milestone 6");
+
+    char window_title[256];
+    snprintf(window_title, sizeof(window_title), "OS Final Project - Milestone 7 - Scheduler: %s",
+             scheduler_type_to_string(scheduler));
+
+    InitWindow(screen_width, screen_height, window_title);
     SetTargetFPS(60);
 
     const Vector2 center = { (float)screen_width / 2, (float)screen_height / 2 };
@@ -68,6 +83,9 @@ int main(const int argc, char *argv[]) {
     }
 
     struct vertex_locks_t *vertex_locks = NULL;
+    char scheduler_display[256];
+    snprintf(scheduler_display, sizeof(scheduler_display), "Scheduler: %s",
+             scheduler_type_to_string(scheduler));
 
     BOOL is_animation_playing = FALSE;
 
@@ -139,6 +157,8 @@ int main(const int argc, char *argv[]) {
 
         draw_graph_circle(&graph, center, graph_radius);
 
+        DrawText(scheduler_display, 10, 10, 20, DARKBLUE);
+
         for (int i = 0; i < graph.traveler_count; ++i) {
             const struct traveler_t *traveler = &graph.travelers[i];
             if (!traveler->anim) continue;
@@ -173,7 +193,7 @@ int main(const int argc, char *argv[]) {
             is_animation_playing = !is_animation_playing;
 
             if (is_animation_playing) {
-                vertex_locks = vertex_locks_create(graph.vertex_count);
+                vertex_locks = vertex_locks_create(graph.vertex_count, scheduler);
 
                 for (int i = 0; i < graph.traveler_count; ++i) {
                     anim_start(&graph.travelers[i], positions);
