@@ -5,6 +5,73 @@ Final Project in OS course.
 # Graph Movement Simulation - OS Project
 **Authors:** Yarin Cohen, Abigail Weill, Niv Cohen, Itay Ono
 
+---
+
+## מיפוי Milestone → קבצים ופונקציות
+
+### Milestone 1 — ייצוג גרף ואלגוריתם Dijkstra
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/graph.c` | `load_graph_from_file()`, `load_graph_from_string()`, `free_graph()` |
+| `src/core/graph.h` | `struct graph_t` — מטריצת שכנויות |
+| `src/core/dijkstra.c` | `dijkstra_compute()`, `free_dijkstra_result()` |
+| `src/core/dijkstra.h` | `struct dijkstra_result_t` |
+| `src/core/common.h` | `BOOL`, `INF` |
+
+### Milestone 2 — הצגת הגרף ב-GUI (raylib)
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/graph.c` | `compute_graph_positions()` — פריסה עגולה |
+| `src/render/draw.c` | `draw_directed_edge()`, `draw_graph_circle()`, `internal_draw_graph_edges/vertices()` |
+| `src/render/draw.h` | הצהרות הפונקציות |
+| `src/app/main.c` | `InitWindow()`, לולאת `while(!WindowShouldClose())`, `BeginDrawing()` |
+| `src/core/config.h` | `MAX_VERTICES`, `NODE_DRAW_RADIUS` |
+
+### Milestone 3 — אנימציית תנועה על הגרף
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/app/anim.c` | `anim_start()`, `anim_stop()`, `anim_update()` — Vector2Lerp בין קודקודים |
+| `src/app/anim.h` | `enum anim_phase`, `struct anim_state` |
+| `src/render/draw.c` | `draw_entity()`, `draw_path_edges()`, `draw_button()`, `draw_text_background()` |
+| `src/app/main.c` | כפתור Start/Stop, `is_animation_playing`, `anim_update()` בלולאה, `display_diagnostic()` |
+| `src/core/config.h` | `JUMP_DURATION_MS` (300ms), `VERTEX_WAIT_MS` (1000ms) |
+
+### Milestone 4 — תהליכים מרובים ותהליך אב
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/traveler.c` | `traveler_create_subprocess()` (fork), `traveler_destroy_subprocess()` (SIGTERM), `traveler_free()` |
+| `src/core/traveler.h` | `struct traveler_t` — שדות `subprocess_pid`, `has_subprocess` |
+| `src/app/anim.c` | אותן פונקציות, כעת בלולאה על כל הנוסעים |
+| `src/app/main.c` | `traveler_create_subprocess()` בלולאה ב-Start, `traveler_destroy_subprocess()` ב-Stop |
+
+### Milestone 5 — תקשורת בין תהליכים (IPC — pipe)
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/traveler.c` | `traveler_main()` — הילד מחשב Dijkstra ושולח `MSG_WAITING/ARRIVED/LEAVING/FINISHED` |
+| `src/core/traveler.h` | `enum ipc_msg_type`, `struct ipc_msg_t` |
+| `src/app/main.c` | `pipe(pipe_fds)`, `fcntl(O_NONBLOCK)`, `switch(msg.type)` לקריאת ה-pipe בכל frame, `printf()` מהאב |
+
+### Milestone 6 — סנכרון גישה לצמתים (semaphores)
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/vertex_lock.c` | `vertex_locks_create()` (mmap shared), `vertex_locks_destroy()`, `vertex_lock_acquire()`, `vertex_lock_release()` |
+| `src/core/vertex_lock.h` | `struct vertex_locks_t` |
+| `src/core/scheduler.c` | `scheduler_create()` (sem_init pshared=1), `scheduler_acquire()` (sem_wait), `scheduler_release()` |
+| `src/core/traveler.c` | `traveler_main()` — `vertex_lock_acquire()` לפני כניסה לקודקוד, `vertex_lock_release()` ביציאה |
+| `src/render/draw.c` | `draw_entity_waiting()` — ויזואל נוסע ממתין (טבעת + "W") |
+| `src/app/main.c` | `vertex_locks_create/destroy()`, `case MSG_WAITING` → `ANIM_WAITING_OUTSIDE` |
+
+### Milestone 7 — אלגוריתמי תזמון (FCFS / SJF)
+| קובץ | חלק רלוונטי |
+|------|-------------|
+| `src/core/scheduler.c` | `find_next_traveler_fcfs()`, `find_next_traveler_sjf()`, `scheduler_type_to_string()` |
+| `src/core/scheduler.h` | `enum scheduler_type { SCHEDULER_FCFS, SCHEDULER_SJF }` |
+| `src/core/graph.c` | `load_graph_from_string()` — קריאת `burst_time` לכל נוסע |
+| `src/core/vertex_lock.c` | `vertex_locks_create()` מקבל `enum scheduler_type` ומעביר לscheduler |
+| `src/app/main.c` | argv parsing של `-schd fcfs/sjf`, `snprintf(window_title)`, `DrawText(scheduler_display)` |
+
+---
+
 ## IPC Mechanism
 We use unnamed pipes and interprocess semaphores.
 Communication relies on the ipc_msg_t struct.

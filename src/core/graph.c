@@ -1,3 +1,29 @@
+/*
+ * =============================================================================
+ * graph.c — מיפוי אבני דרך
+ * =============================================================================
+ *
+ * Milestone 1 — ייצוג גרף מכוון ואלגוריתם Dijkstra
+ *   קטע: בניית מטריצת השכנויות וקריאת הגרף מקובץ
+ *   פונקציות:
+ *     - load_graph_from_file()   → פותח את קובץ הקלט וקורא אותו לzuffer
+ *     - load_graph_from_string() → מנתח את הפורמט: vertex_count/edge_count,
+ *                                  קשתות (src dst weight), ולבסוף נוסעים (src dst [burst])
+ *     - free_graph()             → משחרר את כל הזיכרון שהוקצה לגרף
+ *
+ * Milestone 2 — הצגת הגרף ב-GUI
+ *   קטע: חישוב מיקומי הקודקודים על המסך לצורך הציור
+ *   פונקציות:
+ *     - compute_graph_positions() → פורסת את הקודקודים בפריסה עגולה סביב center
+ *
+ * Milestone 7 — אלגוריתמי תזמון
+ *   קטע: טעינת burst_time לכל נוסע מקובץ הקלט (שדה אופציונלי שלישי בשורת הנוסע)
+ *   פונקציות:
+ *     - load_graph_from_string() → אותה פונקציה, sscanf מנסה לקרוא burst_time
+ *                                  (ברירת מחדל 1000ms אם לא מוגדר)
+ * =============================================================================
+ */
+// טעינה ותמרון של גרף - ניתוח מבנה גרף מקובץ, חישוב פריסה
 #include "graph.h"
 
 #include <math.h>
@@ -6,6 +32,8 @@
 #include <string.h>
 #include "traveler.h"
 
+// טעינת גרף מקובץ טקסט (wrapper סביב load_graph_from_string)
+// פורמט קובץ: vertices edges, ואח"כ הגדרות קשתות, ואח"כ נוסעים
 BOOL load_graph_from_file(const char *filename, struct graph_t *out_graph) {
     FILE* file = fopen(filename, "rb");
     if (file == NULL) {
@@ -13,6 +41,7 @@ BOOL load_graph_from_file(const char *filename, struct graph_t *out_graph) {
         return FALSE;
     }
 
+    // קריאת קובץ שלם לתוך buffer
     fseek(file, 0, SEEK_END);
     const size_t file_size = ftell(file);
     fseek(file, 0, SEEK_SET);
@@ -34,15 +63,20 @@ BOOL load_graph_from_file(const char *filename, struct graph_t *out_graph) {
     buffer[bytes_read] = '\0';
 
     fclose(file);
+    // ניתוח של ה-buffer
     return load_graph_from_string(buffer, out_graph);
 }
 
+// ניתוח גרף מטקסט
+// פורמט: שורה 1: vertex_count edge_count
+//         שורות 2+: src dest weight (קשתות)
+//         לאחר מכן: traveler_count
+//         לאחר מכן: src dest [burst_time] (נוסעים)
 BOOL load_graph_from_string(const char *graph_string, struct graph_t *out_graph) {
-    // Make a copy so we don't destruct the original graph_string
+    // העתק טקסט משום strtok_r משנה אותו
     const size_t len = strlen(graph_string);
     char* input_buffer = malloc(len + 1);
 
-    // just in case malloc fails
     if (input_buffer == NULL) {
         printf("load_graph_from_string: failed to allocate memory for input buffer\n");
         return FALSE;
@@ -52,6 +86,7 @@ BOOL load_graph_from_string(const char *graph_string, struct graph_t *out_graph)
 
     char* next_token = NULL;
 
+    // ניתוח שורה ראשונה: vertex_count edge_count
     const char* line = strtok_r(input_buffer, "\r\n", &next_token);
     if (line == NULL) {
         printf("load_graph_from_string: missing first line\n");

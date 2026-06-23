@@ -1,9 +1,31 @@
+/*
+ * =============================================================================
+ * dijkstra.c — מיפוי אבני דרך
+ * =============================================================================
+ *
+ * Milestone 1 — ייצוג גרף מכוון ואלגוריתם Dijkstra
+ *   קטע: מימוש האלגוריתם עצמו — מחזיר מסלול מלא ומשקל כולל
+ *   פונקציות:
+ *     - dijkstra_compute()       → אלגוריתם Dijkstra קלאסי על מטריצת שכנויות;
+ *                                  מאחסן path[] ו-total_dist ב-dijkstra_result
+ *     - free_dijkstra_result()   → משחרר את מערך המסלול
+ *
+ * Milestone 5 — תקשורת בין תהליכים (IPC)
+ *   קטע: כעת dijkstra_compute() נקרא בתוך תהליך הילד (traveler_main),
+ *         לא עוד על ידי האב — כל בן מחשב את מסלולו בעצמו
+ *   פונקציות:
+ *     - dijkstra_compute()       → אותה פונקציה, נקראת מ-traveler_main() (subprocess)
+ * =============================================================================
+ */
+// חישוב הנתיב הקצר ביותר של Dijkstra - כל נוסע קורא לזה פעם אחת בתוך ה-subprocess שלו
 #include "dijkstra.h"
 
 #include <stdlib.h>
 
 #include "traveler.h"
 
+// חישוב הנתיב הקצר ביותר מ-src של הנוסע ל-dest בעזרת אלגוריתם Dijkstra קלאסי
+// התוצאה מאוחסנת ב-traveler->dijkstra_result וגם משמשת לניווט
 BOOL dijkstra_compute(const struct graph_t *graph, const int traveler_id) {
     graph->travelers[traveler_id].dijkstra_result = malloc(sizeof(struct dijkstra_result_t));
     struct dijkstra_result_t* out_result = graph->travelers[traveler_id].dijkstra_result;
@@ -16,6 +38,7 @@ BOOL dijkstra_compute(const struct graph_t *graph, const int traveler_id) {
     const int src = graph->travelers[traveler_id].dijkstra_src;
     const int dest = graph->travelers[traveler_id].dijkstra_dest;
 
+    // מקרה קצה: התחלה וסיום זהים
     if (src == dest) {
         out_result->path = malloc(sizeof(int));
         if (!out_result->path) {
@@ -26,6 +49,7 @@ BOOL dijkstra_compute(const struct graph_t *graph, const int traveler_id) {
         return TRUE;
     }
 
+    // הקצאה של מערכי עבודה: מרחקים, דגלי ביקורים, ומצביעי הורה
     int *dist = malloc(n * sizeof(int));
     int *visited = malloc(n * sizeof(int));
     int *prev = malloc(n * sizeof(int));
@@ -37,12 +61,14 @@ BOOL dijkstra_compute(const struct graph_t *graph, const int traveler_id) {
         return FALSE;
     }
 
+    // אתחול: כל קודקודים בלתי-ניתנים להשגה (מרחק INF), לא מסומנים, ללא הורה
     for (int i = 0; i < n; i++) {
         dist[i] = INF;
         visited[i] = 0;
         prev[i] = -1;
     }
 
+    // נקודת התחלה במרחק 0
     dist[src] = 0;
 
     for (int i = 0; i < n; i++) {
