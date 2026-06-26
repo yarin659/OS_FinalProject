@@ -56,3 +56,4 @@ dkms.conf
 
 # JetBrains CLion Files
 .idea/
+build/
