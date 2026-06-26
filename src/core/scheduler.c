@@ -136,6 +136,17 @@ void scheduler_acquire(struct scheduler_queue_t *sq, int vertex, int traveler_id
     sq->traveler_queue[queue_pos] = traveler_idx;
     sq->burst_times[queue_pos] = burst_time;
     sq->queue_sizes[vertex]++;
+    //  הדפסת הגעה ומי ממתין כרגע בתור
+    printf("\n[SCHEDULER] === Traveler Arrival ===");
+    printf("\n[SCHEDULER] Traveler %d arrived at Vertex %d (Burst Time: %d).", traveler_idx, vertex, burst_time);
+    printf("\n[SCHEDULER] Current Waiting Queue for Vertex %d (Size: %d): ", vertex, sq->queue_sizes[vertex]);
+    for (int i = 0; i < sq->queue_sizes[vertex]; i++) {
+        int idx = vertex * MAX_TRAVELERS + i;
+        printf("[Traveler: %d, Burst: %d] ", sq->traveler_queue[idx], sq->burst_times[idx]);
+    }
+    printf("\n[SCHEDULER] ========================\n");
+    fflush(stdout);
+
     sem_post(&sq->queue_lock);
 
     // חסימה על semaphore של קודקוד עד שזה התור שלנו להכנס
@@ -155,6 +166,23 @@ void scheduler_release(struct scheduler_queue_t *sq, int vertex) {
     } else if (sq->type == SCHEDULER_SJF) {
         // יעיל: עיבוד עבודות קצרות ראשונות
         next_traveler = find_next_traveler_sjf(sq, vertex);
+        // הדפסת החלטת התזמון (מי נבחר ולמה)
+        printf("\n[SCHEDULER] >>> TIMING DECISION AT VERTEX %d <<<", vertex);
+        printf("\n[SCHEDULER] Policy in-use: %s", scheduler_type_to_string(sq->type));
+
+        if (next_traveler != -1) {
+            printf("\n[SCHEDULER] Decision: Selected Traveler %d to enter Vertex %d.", next_traveler, vertex);
+            if (sq->type == SCHEDULER_FCFS) {
+                printf("\n[SCHEDULER] Reason: FCFS selected the oldest traveler in queue.");
+            } else if (sq->type == SCHEDULER_SJF) {
+                printf("\n[SCHEDULER] Reason: SJF selected the traveler with the shortest burst time.");
+            }
+            printf("\n[SCHEDULER] Remaining Queue Size for Vertex %d: %d", vertex, sq->queue_sizes[vertex]);
+        } else {
+            printf("\n[SCHEDULER] Decision: Queue is empty. No one is waiting. Vertex %d is now FREE.", vertex);
+        }
+        printf("\n[SCHEDULER] >>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<\n");
+        fflush(stdout);
     }
 
     sem_post(&sq->queue_lock);
