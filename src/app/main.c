@@ -97,6 +97,9 @@ int main(const int argc, char *argv[]) {
                         anim->entity_pos = positions[msg.current_node];
                     }
                 }
+
+                // traveler needs permission to continue after MSG_ARRIVED
+                traveler_send_ack(traveler, msg.current_node);
             } else if (msg.type == MSG_FINISHED) {
                 printf("[%d] finished\n", msg.pid);
                 fflush(stdout);
