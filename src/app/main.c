@@ -41,6 +41,9 @@ int main(const int argc, char *argv[]) {
         return 1;
     }
 
+    // guard in case a child dies unexpectedly so we don't crash the parent process
+    signal(SIGPIPE, SIG_IGN);
+
     int pipe_fds[2];
     if (pipe(pipe_fds) == -1) {
         perror("Pipe creation failed");
